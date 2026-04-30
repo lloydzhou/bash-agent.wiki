@@ -1,9 +1,3 @@
-以下是英文版文章，采用标准 LaTeX 公式（`$$` 块），图表保持上下布局，内容与最终中文版一一对应。
-
----
-
-# Dynamic Compaction Decision: When to Compact and How Much to Keep
-
 ## 1. Beyond Simple Thresholds
 
 Most AI coding agents handle context compaction with a straightforward rule: **when the token count exceeds a preset limit, trigger summarization and keep the last N messages**. While simple, this approach ignores two critical economic realities:
@@ -56,7 +50,12 @@ The key distinction: **other frameworks treat compaction as an emergency brake; 
 The decision is mathematically expressed as a function of **k** (the number of recent conversation lines to retain), calculating the net benefit **NetBenefit(k)**:
 
 $$
-\text{NetBenefit}(k) = \text{① Future Savings} - \text{② Cache Miss Penalty} - \text{③ Compaction Request Cost} - \text{④ Information Loss Penalty}
+\begin{aligned}
+\text{NetBenefit}(k) &= \underbrace{\frac{(R - 1) \cdot P_{\text{cache}} \cdot H}{10^6}}_{①\;\text{Future Savings}} \\
+&- \underbrace{\frac{(S + K) \cdot (P_{\text{input}} - P_{\text{cache}})}{10^6}}_{②\;\text{Cache Miss Penalty}} \\
+&- \underbrace{\frac{P_{\text{cache}}(V + H) + P_{\text{input}} \cdot L_{\text{instr}} + P_{\text{out}} \cdot S}{10^6}}_{③\;\text{Compaction Request Cost}} \\
+&- \underbrace{\frac{\beta \cdot (1 - r^{c+1}) \cdot R \cdot \text{avg} \cdot P_{\text{input}}}{10^6}}_{④\;\text{Information Loss Penalty}}
+\end{aligned}
 $$
 
 - If $\text{NetBenefit}(k) > 0$, compacting down to $k$ lines is economically better than keeping the full history.
