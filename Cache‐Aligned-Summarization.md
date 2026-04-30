@@ -1,7 +1,3 @@
-以下是英文版文章，与最终修正后的中文版结构一致，Mermaid 图表可直接在 GitHub Wiki 上渲染。
-
----
-
 # Cache-Aligned Summarization
 
 ## 1. Why Context Compaction Matters
