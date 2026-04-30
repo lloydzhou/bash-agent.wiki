@@ -1,5 +1,3 @@
-# Cache-Aligned Summarization
-
 ## 1. Why Context Compaction Matters
 
 bash-agent is an AI agent built for long-running autonomous work. Each conversation turn—user messages, model responses, tool call results—is recorded as part of the **conversation history**.
