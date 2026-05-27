@@ -9,6 +9,13 @@ bash-agent is a multi-runtime AI coding agent runtime with aligned Bash, C, Go, 
 - [Dynamic Compaction Decision: When to Compact and How Much to Keep](Dynamic-Compaction-Decision:-When-to-Compact-and-How-Much-to-Keep)  
   The DP economics model that decides whether to compact and how many recent conversation lines to retain.
 
+## Core Ideas
+
+- **Stable prompt prefix** keeps provider KV cache reuse high across long sessions.
+- **Event-first architecture** writes `events.jsonl` as the source of truth, with display as a consumer.
+- **Runtime parity** keeps Bash, C, Go, and Rust aligned on session, tool, compact, and display semantics.
+- **Dynamic compaction** balances cache savings, cache miss cost, summary cost, information loss, and long-context quality.
+
 ## 中文文档
 
 - [缓存对齐摘要](%E7%BC%93%E5%AD%98%E5%AF%B9%E9%BD%90%E6%91%98%E8%A6%81%EF%BC%88Cache%E2%80%90Aligned-Summarization%EF%BC%89)

@@ -1,178 +1,133 @@
 ## 1. Beyond Simple Thresholds
 
-Most AI coding agents handle context compaction with a straightforward rule: **when the token count exceeds a preset limit, trigger summarization and keep the last N messages**. While simple, this approach ignores two critical economic realities:
+Most AI coding agents compact context with a straightforward rule: **when the token count exceeds a threshold, summarize and keep the last N messages**. That is simple, but it misses three costs that matter in long sessions:
 
-- **Compaction itself costs money** — each summary call consumes input/output tokens, and without cache hits the cost can be surprisingly high.
-- **Information degrades with each summarization** — recursive summaries lose detail, and excessive compaction can actually harm future task performance.
+- **Compaction itself costs money**: the summary call still consumes input and output tokens.
+- **Compaction changes the cache prefix**: the new summary plus retained messages introduce a one-time cache miss cost.
+- **Long context can hurt quality**: keeping everything may preserve details, but long prompts can make the model miss relevant information in the middle.
 
-bash-agent replaces the fixed threshold with a **dynamic programming (DP) decision model** that explicitly weighs these factors. In each step, the model answers two questions simultaneously:
+bash-agent uses a cache-aware DP economics model. On each compaction check it answers two questions:
 
-1. **Is compaction worth doing right now?**
-2. **If so, exactly how many recent messages should we keep to maximize the benefit?**
+1. **Is compaction worth doing now?**
+2. **If yes, how many recent conversation lines should be retained?**
 
-It evaluates the **net economic benefit** of every possible retention amount and picks the best option. If all options yield non-positive net benefit, **compaction is skipped** and history remains unchanged.
+If every candidate has non-positive net benefit, compaction is skipped. When compaction is forced, for example near the context limit or by PlanClear / PlanConfirm, the same turn-aligned retention policy is used as a fallback.
 
-## 2. Comparison with Mainstream Frameworks
+## 2. Decision Variable
 
-Before diving into the DP model, let’s see how other popular coding agents handle context compaction:
+The model enumerates **k**, the number of recent conversation JSONL lines to retain. For every candidate k it estimates:
 
-| Framework | Trigger | Retention strategy | Cost-aware? | Models info loss? |
-|-----------|---------|-------------------|:----------:|:-----------------:|
-| **Aider** | Fixed token threshold | Keep last N messages (map-refine) | No | No |
-| **Cline (VS Code)** | Auto-retry on context overflow | Truncate oldest messages; optional summary | No | No |
-| **LangChain `ConversationSummaryBufferMemory`** | Token threshold | Summarize all content beyond `max_token_limit` | No | No |
-| **Continue.dev** | Configurable context percentage | Keep system prompt and recent messages | No | No |
-| **bash-agent** | DP cost–benefit model | Dynamically optimizes retention count per turn; may skip compaction | **Yes** | **Yes** (exponential decay + β penalty) |
+- $K$: tokens in the retained recent $k$ lines.
+- $H$: old history tokens that would be replaced by the summary.
+- $T$: total estimated tokens in the current conversation file.
 
-The difference becomes even clearer in the decision flow:
+The model chooses the highest positive net benefit and then moves the cut point back to a user-message boundary so it never truncates the middle of an assistant/tool segment.
 
-**Common frameworks: threshold-based trigger**
-```mermaid
-flowchart TD
-    A1[Monitor context token count] --> A2{Exceeds threshold?}
-    A2 -->|Yes| A3[Compact oldest messages<br/>Keep fixed last N]
-    A2 -->|No| A4[Continue normal conversation]
-```
+## 3. Current 5-Term Net Benefit Formula
 
-**bash-agent: DP economic decision**
-```mermaid
-flowchart TD
-    B1[Monitor conversation state] --> B2[Compute NetBenefit<br/>for each retention amount]
-    B2 --> B3{Best NetBenefit > 0?}
-    B3 -->|Yes| B4[Compact, keeping optimal<br/>number of recent messages]
-    B3 -->|No| B5[Skip compaction<br/>Keep existing history]
-```
-
-The key distinction: **other frameworks treat compaction as an emergency brake; bash-agent treats it as an economic choice — it only compacts when it saves money or improves task outcomes.**
-
-## 3. The Four Economic Terms of the DP Model
-
-The decision is mathematically expressed as a function of **k** (the number of recent conversation lines to retain), calculating the net benefit **NetBenefit(k)**:
+The current implementation computes five terms:
 
 $$
 \begin{aligned}
-\text{NetBenefit}(k) &= \underbrace{\frac{(R - 1) \cdot P_{\text{cache}} \cdot H}{10^6}}_{①\;\text{Future Savings}} \\
-&- \underbrace{\frac{(S + K) \cdot (P_{\text{input}} - P_{\text{cache}})}{10^6}}_{②\;\text{Cache Miss Penalty}} \\
-&- \underbrace{\frac{P_{\text{cache}}(V + H) + P_{\text{input}} \cdot L_{\text{instr}} + P_{\text{out}} \cdot S}{10^6}}_{③\;\text{Compaction Request Cost}} \\
-&- \underbrace{\frac{\beta \cdot (1 - r^{c+1}) \cdot R \cdot \text{avg} \cdot P_{\text{input}}}{10^6}}_{④\;\text{Information Loss Penalty}}
+\text{NetBenefit}(k) &=
+  \underbrace{\frac{(R - 1) \cdot P_{\text{cache}} \cdot H}{10^6}}_{①\;\text{future savings}} \\
+&\quad -\underbrace{\frac{(S + K) \cdot (P_{\text{input}} - P_{\text{cache}})}{10^6}}_{②\;\text{cache miss}} \\
+&\quad -\underbrace{\frac{P_{\text{cache}}(V + H) + P_{\text{input}} \cdot L_{\text{instr}} + P_{\text{out}} \cdot S}{10^6}}_{③\;\text{compaction request cost}} \\
+&\quad -\underbrace{\frac{\beta \cdot (1 - r_t) \cdot R \cdot \text{avg} \cdot P_{\text{input}}}{10^6}}_{④\;\text{information distortion penalty}} \\
+&\quad +\underbrace{Q \cdot P_{\text{input}} \cdot \frac{(V + T)^2 - (V + K)^2}{M \cdot 10^6}}_{⑤\;\text{quality improvement savings}}
 \end{aligned}
 $$
 
-- If $\text{NetBenefit}(k) > 0$, compacting down to $k$ lines is economically better than keeping the full history.
-- If every candidate $k$ yields $\text{NetBenefit} \le 0$, **compaction is skipped**.
+Where:
 
-### 3.1 ① Future Savings — Money saved by sending less history
+- $E$: expected remaining user-input turns. By default it is estimated from `DP_BASELINE_E - current_turn_count` with a floor; `DP_E_FIXED` can force a fixed value.
+- $L$: average LLM calls per user input. `DP_L=0` auto-estimates it from `agent_request_count / current_turn_count`; otherwise it uses the configured value.
+- $R = E \times L$: expected remaining LLM calls.
+- $\text{avg}$: average input tokens per LLM request, estimated from cumulative stats, defaulting to 4000.
+- $r_t = \max(r^{c+1}, 0.37)$: cumulative retention after this compaction, with a floor to avoid runaway penalties.
+- $M$: max context tokens from `MAX_CONTEXT_TOKENS`, default 200000.
+- $Q$: `DP_QUALITY_PENALTY`, default 0.2.
 
-$$
-\text{①} = (R - 1) \cdot P_{\text{cache}} \cdot H \, / \, 10^6
-$$
+## 4. What Each Term Means
 
-| Symbol | Meaning |
-|--------|---------|
-| $R$ | Estimated remaining user-input rounds (dynamically estimated) |
-| $H$ | Tokens in the history portion that will be dropped and replaced by the summary |
-| $P_{\text{cache}}$ | Cache-hit price (approx. $0.30/MTok) |
-
-**Intuition:** After compaction, each of the next $R-1$ turns sends $H$ fewer tokens in the cached prefix. Since those tokens already live in the API cache, we save at the **cache-hit price** every time.
-
-### 3.2 ② Cache Miss Penalty — The summary changes the prefix, old cache is invalidated
+### 4.1 ① Future Savings
 
 $$
-\text{②} = (S + K) \cdot (P_{\text{input}} - P_{\text{cache}}) \, / \, 10^6
+\text{①} = (R - 1) \cdot P_{\text{cache}} \cdot H / 10^6
 $$
 
-| Symbol | Meaning |
-|--------|---------|
-| $S$ | Token count of the newly generated summary |
-| $K$ | Token count of the retained recent $k$ message lines |
-| $P_{\text{input}}$ | Full input price (approx. $3.00/MTok) |
+After compaction, later requests carry $H$ fewer old-history tokens. Those tokens are usually already in the provider prompt cache, so the savings are priced at $P_{\text{cache}}$.
 
-**Intuition:** Before compaction, the raw history was cached. After compaction, the prefix becomes “new summary + retained recent messages”, which the cache no longer recognizes. Those tokens must then be paid at full input price on the next request. This penalty is **the hidden cost that traditional schemes often overlook**.
-
-### 3.3 ③ Compaction Request Cost — The API bill for this summary call
+### 4.2 ② Cache Miss
 
 $$
-\text{③} = \bigl[ P_{\text{cache}} \cdot (V + H) + P_{\text{input}} \cdot L_{\text{instr}} + P_{\text{out}} \cdot S \bigr] \, / \, 10^6
+\text{②} = (S + K) \cdot (P_{\text{input}} - P_{\text{cache}}) / 10^6
 $$
 
-| Symbol | Meaning |
-|--------|---------|
-| $V$ | Fixed prefix tokens (system prompt + tools + old summary), cache-hit |
-| $H$ | Dropped history tokens, also cache-hit in the summary request |
-| $L_{\text{instr}}$ | Appended summary instruction tokens — the only full-price input part |
-| $P_{\text{out}}$ | Output price (approx. $15.00/MTok) |
+After compaction, the prefix becomes “new summary + retained recent messages”. That prefix is new on the next request, so the model accounts for the difference between full input price and cached input price.
 
-**Intuition:** This is the actual bill for the compaction API call. Thanks to Cache-Aligned Summarization, the vast majority of input tokens hit the cache ($P_{\text{cache}}$); only a few hundred instruction tokens are charged at full input price, plus the output summary tokens at output price.
-
-### 3.4 ④ Information Loss Penalty — The "understanding" lost through summarization
+### 4.3 ③ Compaction Request Cost
 
 $$
-\text{④} = \beta \cdot \bigl(1 - r^c + 1\bigr) \cdot R \cdot \text{avg} \cdot P_{\text{input}} \, / \, 10^6
+\text{③} = [P_{\text{cache}}(V + H) + P_{\text{input}}L_{\text{instr}} + P_{\text{out}}S] / 10^6
 $$
 
-| Symbol | Meaning |
-|--------|---------|
-| $\beta$ | Information loss penalty coefficient (default 0.03) |
-| $r$ | Per-compaction information retention rate (default 0.8); after $c$ compactions, $r^c$ of the original persists |
-| $c$ | Number of compactions that have already occurred |
-| $\text{avg}$ | Average input tokens per LLM request |
-| $R$ | Estimated remaining user-input rounds |
+The summary call reuses the normal request prefix. The fixed prefix $V$ and dropped history $H$ are mostly charged at cache-hit price; only the appended summary instruction, about $L_{\text{instr}}=70$ tokens, is full-price input. The summary output $S$ is charged at output price.
 
-**Intuition:** Each compaction erodes some detail and accuracy. The term $(1 - r^c + 1)$ captures two effects: the exponential decay of the oldest information after $c$ recursive compactions ($r^c$), and an intrinsic "summarization distortion" constant (+1). The loss fraction is multiplied by the total token volume to be processed in the remaining rounds ($R \times \text{avg}$) and the input price, yielding a dollar-equivalent penalty. The coefficient $\beta$ lets you tune tolerance for information loss.
+### 4.4 ④ Information Distortion Penalty
 
-## 4. Optimization: How the Best k Is Found
+$$
+\text{④} = \beta \cdot (1 - r_t) \cdot R \cdot \text{avg} \cdot P_{\text{input}} / 10^6
+$$
 
-The model evaluates several **turn-aligned retention counts** $k$, computes the net benefit for each, and selects the one with the highest positive value:
+Summaries lose detail. The implementation estimates the loss using cumulative retention after this compaction, $r_t=\max(r^{c+1},0.37)$, and scales it by the expected future token volume $R \times \text{avg}$.
 
-```mermaid
-flowchart LR
-    S1["k = keep all<br/>NetBenefit = 0"] --> S2["k = keep last 5 turns<br/>NetBenefit = +0.02"]
-    S2 --> S3["k = keep last 10 turns<br/>NetBenefit = +0.08"]
-    S2 --> S4["k = keep last 3 turns<br/>NetBenefit = -0.01"]
-    S3 -->|"Best k = 10 turns<br/>Benefit > 0"| Decision["COMPACT ✓"]
-    S4 -->|"Benefit negative"| Skip["SKIP ✗"]
-```
+### 4.5 ⑤ Quality Improvement Savings
 
-This guarantees that bash-agent **only compacts when it makes economic sense, and only down to the level that maximizes net savings**.
+$$
+\text{⑤} = Q \cdot P_{\text{input}} \cdot \frac{(V + T)^2 - (V + K)^2}{M \cdot 10^6}
+$$
 
-## 5. Practical Benefits
+This is the newer positive term. It models the fact that very long contexts degrade answer quality. Compacting shortens the working context from $V+T$ to $V+K$, reducing the expected cost of retries, misses, and corrections. Because it is an incremental improvement, it is added to the net benefit.
 
-| Aspect | Threshold-based | DP Economic Model |
-|--------|-----------------|-------------------|
-| **Compaction frequency** | Every time threshold is breached | Only when net benefit is positive |
-| **Retention amount** | Fixed ratio or N messages | Dynamically optimized per state |
-| **Cache breakage cost** | Ignored, often wipes out savings | Explicitly modeled (Term ②) |
-| **Cumulative information loss** | Not modeled | Exponentially decaying model |
-| **Adaptivity** | None | Adjusts to $c$, $\text{avg}$, $R$ |
-
-In practice, bash-agent avoids the “compaction thrashing” nightmare: a threshold-based system might compact repeatedly near the boundary, incurring costs each time yet saving only a handful of tokens. The DP model either picks a sufficiently deep compaction that truly yields net benefit, or skips compaction entirely until a more favorable moment.
-
-## 6. Tunable Parameters
-
-All DP parameters are configurable via environment variables, making it easy to fine-tune for different models:
+## 5. Parameters
 
 | Parameter | Default | Description |
 |-----------|---------|-------------|
-| `DP_P_INPUT` | 3.0 | Full input price ($/MTok) |
-| `DP_P_CACHE` | 0.30 | Cache-hit price ($/MTok) |
-| `DP_P_OUT` | 15.0 | Output price ($/MTok) |
-| `DP_V` | 5000 | Fixed prefix tokens (system prompt + tools + summary) |
-| `DP_S` | 500 | Estimated summary token length |
-| `DP_R` | 0.8 | Per-compaction information retention rate |
-| `DP_BETA` | 0.03 | Information loss penalty coefficient |
-| `DP_MIN_KEEP_RATIO` | 0.12 | Minimum fraction of history to retain (safety floor) |
-| `DP_BASELINE_E` | 8 | Estimated remaining user-input rounds (computed dynamically) |
+| `DP_P_INPUT` | `3.0` | Uncached input price, $/MTok |
+| `DP_P_CACHE` | `0.30` | Cache-hit input price, $/MTok |
+| `DP_P_OUT` | `15.0` | Output price, $/MTok |
+| `DP_V` | `5000` | Fixed prefix tokens: system prompt, tools, old summary, etc. |
+| `DP_S` | `500` | Estimated summary output tokens |
+| `DP_L` | `0` | Average LLM calls per user input; 0 means auto-estimate |
+| `DP_BASELINE_E` | `8` | Baseline expected remaining user-input turns |
+| `DP_E_FIXED` | `0` | Fixed E override; values greater than 0 skip dynamic estimation |
+| `DP_R` | `0.8` | Single-summary information retention rate |
+| `DP_BETA` | `0.03` | Information distortion penalty coefficient |
+| `DP_QUALITY_PENALTY` | `0.2` | Long-context quality decay penalty coefficient |
+| `DP_MIN_KEEP_RATIO` | `0.12` | Minimum ratio of message lines to retain |
+| `MAX_CONTEXT_TOKENS` | `200000` | Max context limit, used for forced compaction and quality-term normalization |
+
+## 6. Implementation Details
+
+- Per-line tokens are approximated as `(byte_length + 3) / 4 + 1`.
+- `min_keep` keeps at least 3 lines and respects `DP_MIN_KEEP_RATIO`.
+- The model evaluates every `k ∈ [min_keep, NR]`.
+- Automatic compaction only happens when `best_benefit > 0`.
+- The chosen cut point is moved back to a user-message boundary.
+- Context above 90% of the limit, `plan_clear`, and `plan_confirm` can force a fallback compaction.
 
 ## 7. Summary
 
-The dynamic programming decision model makes bash-agent **the first coding agent that treats context compaction as an economic optimization problem** rather than a mechanical rule. It explicitly models:
+The current bash-agent compaction model is not simply “compact when over threshold”. It weighs:
 
-- Long-term savings from shorter prefixes
-- One-time cache invalidation penalty
-- The actual API cost of the compaction call (already minimized by Cache-Aligned Summarization)
-- Progressive information decay from repeated summarization
+- cache-priced savings from dropping old history;
+- one-time cache invalidation from the new summary prefix;
+- the summary request cost itself;
+- information loss from repeated summarization;
+- quality gains from shortening an overlong context.
 
-Through the careful calculation of these four economic terms, the DP model ensures that **compaction only happens when it genuinely saves money and preserves task quality**.
+This avoids compacting repeatedly near the boundary while still compacting more aggressively when the working context itself is likely hurting answer quality.
 
 ---
 
