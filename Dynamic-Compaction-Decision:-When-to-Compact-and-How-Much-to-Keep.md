@@ -8,7 +8,7 @@ Most AI coding agents compact context with a straightforward rule: **when the to
 
 bash-agent uses a cache-aware DP economics model. On each compaction check it answers two questions:
 
-1. **Is compaction worth doing now?**
+1. **Is compaction worth doing?**
 2. **If yes, how many recent conversation lines should be retained?**
 
 If every candidate has non-positive net benefit, compaction is skipped. When compaction is forced, for example near the context limit or by PlanClear / PlanConfirm, the same turn-aligned retention policy is used as a fallback.
@@ -19,13 +19,13 @@ The model enumerates **k**, the number of recent conversation JSONL lines to ret
 
 - $K$: tokens in the retained recent $k$ lines.
 - $H$: old history tokens that would be replaced by the summary.
-- $T$: total estimated tokens in the current conversation file.
+- $T$: total estimated tokens in the conversation file.
 
 The model chooses the highest positive net benefit and then moves the cut point back to a user-message boundary so it never truncates the middle of an assistant/tool segment.
 
 ## 3. Current 5-Term Net Benefit Formula
 
-The current implementation computes five terms:
+The model computes five terms:
 
 $$
 \begin{aligned}
@@ -119,7 +119,7 @@ This is the newer positive term. It models the fact that very long contexts degr
 
 ## 7. Summary
 
-The current bash-agent compaction model is not simply “compact when over threshold”. It weighs:
+The bash-agent compaction model is not simply “compact when over threshold”. It weighs:
 
 - cache-priced savings from dropping old history;
 - one-time cache invalidation from the new summary prefix;

@@ -1,6 +1,6 @@
 # Bash Tool Permission Mode
 
-`Bash` no longer uses a fixed list of deny reasons. It is gated by `BASH_AGENT_BASH_MODE`, a stable 4-digit octal policy shared by the Bash, C, Go, and Rust runtimes.
+`Bash` is gated by `BASH_AGENT_BASH_MODE`, a stable 4-digit octal policy shared by the Bash, C, Go, and Rust runtimes. The model replaces fixed deny-reason lists with an explicit scope-and-permission policy.
 
 ## Mode Layout
 
@@ -14,6 +14,30 @@ Each digit uses Unix-style `rwx` bits, the same mental model as Linux file permi
 - `2` = write
 - `1` = execute
 
+Visual layout:
+
+```text
+BASH_AGENT_BASH_MODE = 0 4 4 7
+                        | | | |
+                        | | | `- workspace
+                        | | `--- network
+                        | `----- external
+                        `------- system
+```
+
+Each digit is a 3-bit permission mask:
+
+| Octal | Binary | Meaning |
+| --- | --- | --- |
+| `0` | `000` | none |
+| `1` | `001` | execute |
+| `2` | `010` | write |
+| `3` | `011` | write + execute |
+| `4` | `100` | read |
+| `5` | `101` | read + execute |
+| `6` | `110` | read + write |
+| `7` | `111` | read + write + execute |
+
 Default:
 
 ```text
@@ -26,6 +50,17 @@ Meaning:
 - `external=4`: allow read access outside the workspace
 - `network=4`: allow network read
 - `workspace=7`: allow read/write/execute inside the workspace
+
+Default as a decoded diagram:
+
+```text
+0447
+ ||||
+ |||`- workspace = 7 = 111 = read + write + execute
+ ||`--- network  = 4 = 100 = read
+ |`----- external = 4 = 100 = read
+ `------- system = 0 = 000 = none
+```
 
 ## Scope Model
 

@@ -1,6 +1,6 @@
 # Bash 工具权限模式（BASH_AGENT_BASH_MODE）
 
-`Bash` 工具现在不再依赖一组固定 deny reason，而是由 `BASH_AGENT_BASH_MODE` 控制。这是 Bash、C、Go、Rust 四个运行时共用的 4 位八进制权限模型。
+`Bash` 工具由 `BASH_AGENT_BASH_MODE` 控制。这是 Bash、C、Go、Rust 四个运行时共用的 4 位八进制权限模型，用显式的 scope + permission 规则替代固定 deny reason 列表。
 
 ## 模式布局
 
@@ -14,6 +14,30 @@ system external network workspace
 - `2` = write
 - `1` = execute
 
+可以先把它看成这样一张拆解图：
+
+```text
+BASH_AGENT_BASH_MODE = 0 4 4 7
+                        | | | |
+                        | | | `- workspace
+                        | | `--- network
+                        | `----- external
+                        `------- system
+```
+
+每一位本质上都是一个 3-bit 权限掩码：
+
+| 八进制 | 二进制 | 含义 |
+| --- | --- | --- |
+| `0` | `000` | 无权限 |
+| `1` | `001` | execute |
+| `2` | `010` | write |
+| `3` | `011` | write + execute |
+| `4` | `100` | read |
+| `5` | `101` | read + execute |
+| `6` | `110` | read + write |
+| `7` | `111` | read + write + execute |
+
 默认值：
 
 ```text
@@ -26,6 +50,17 @@ system external network workspace
 - `external=4`：允许读取工作区外普通路径
 - `network=4`：允许网络读取
 - `workspace=7`：允许工作区内读写执行
+
+把默认值展开后，就是：
+
+```text
+0447
+ ||||
+ |||`- workspace = 7 = 111 = read + write + execute
+ ||`--- network  = 4 = 100 = read
+ |`----- external = 4 = 100 = read
+ `------- system = 0 = 000 = 无权限
+```
 
 ## 作用域模型
 
