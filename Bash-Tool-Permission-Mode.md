@@ -18,11 +18,11 @@ Visual layout:
 
 ```text
 BASH_AGENT_BASH_MODE = 0 4 4 7
-                        | | | |
-                        | | | `- workspace
-                        | | `--- network
-                        | `----- external
-                        `------- system
+                       | | | |
+                       | | | `- workspace
+                       | | `--- network
+                       | `----- external
+                       `------- system
 ```
 
 Each digit is a 3-bit permission mask:
@@ -54,12 +54,12 @@ Meaning:
 Default as a decoded diagram:
 
 ```text
-0447
- ||||
- |||`- workspace = 7 = 111 = read + write + execute
- ||`--- network  = 4 = 100 = read
- |`----- external = 4 = 100 = read
- `------- system = 0 = 000 = none
+0 4 4 7
+| | | |
+| | | `- workspace = 7 = 111 = read + write + execute
+| | `--- network   = 4 = 100 = read
+| `----- external  = 4 = 100 = read
+`------- system    = 0 = 000 = none
 ```
 
 ## Scope Model

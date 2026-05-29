@@ -18,11 +18,11 @@ system external network workspace
 
 ```text
 BASH_AGENT_BASH_MODE = 0 4 4 7
-                        | | | |
-                        | | | `- workspace
-                        | | `--- network
-                        | `----- external
-                        `------- system
+                       | | | |
+                       | | | `- workspace
+                       | | `--- network
+                       | `----- external
+                       `------- system
 ```
 
 每一位本质上都是一个 3-bit 权限掩码：
@@ -54,12 +54,12 @@ BASH_AGENT_BASH_MODE = 0 4 4 7
 把默认值展开后，就是：
 
 ```text
-0447
- ||||
- |||`- workspace = 7 = 111 = read + write + execute
- ||`--- network  = 4 = 100 = read
- |`----- external = 4 = 100 = read
- `------- system = 0 = 000 = 无权限
+0 4 4 7
+| | | |
+| | | `- workspace = 7 = 111 = read + write + execute
+| | `--- network   = 4 = 100 = read
+| `----- external  = 4 = 100 = read
+`------- system    = 0 = 000 = 无权限
 ```
 
 ## 作用域模型
