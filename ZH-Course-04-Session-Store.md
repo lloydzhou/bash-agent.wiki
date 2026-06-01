@@ -1,4 +1,4 @@
-# Session Store
+# 会话存储
 
 Store 层为每个 session 创建一个持久目录：
 
@@ -91,4 +91,4 @@ store_stats_format_title() {
 
 ## 下一章
 
-[System Prompt Builder](ZH-Course-05-System-Prompt-Builder) 解释稳定 prompt section 如何组装。
+[系统提示词构建器](ZH-Course-05-System-Prompt-Builder) 解释稳定 prompt section 如何组装。

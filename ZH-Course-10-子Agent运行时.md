@@ -1,6 +1,6 @@
-# 子 Agent 运行时
+# 子代理运行时
 
-SubAgent 不只是一个产生普通输出的 tool。它会启动一个受限的 child agent runtime，并复用和父 Agent 相同的主要层级：
+SubAgent 不只是一个输出型工具。它会启动一个受限的子运行时，并复用父 Agent 的主要层级：
 
 ```text
 child session
@@ -11,9 +11,9 @@ child session
   -> store/events/stats
 ```
 
-“受限”是刻意设计的：child runtime 会限制嵌套委派能力，避免递归 fan-out 失控。
+限制是刻意设计的：子运行时会限制嵌套委派能力，避免递归 fan-out 失控。
 
-Tool 会启动一个子 agent session：
+该工具会启动一个子代理会话：
 
 ```bash
 tool_sub_agent() {
@@ -25,12 +25,12 @@ tool_sub_agent() {
 }
 ```
 
-## Isolation 与 Fork Mode
+## 隔离与 Fork 模式
 
 有两种模式：
 
-- 默认：新的独立 child session
-- fork：运行前复制父 session 的部分上下文
+- 默认：一个新的独立 child session
+- fork：在运行前把父上下文复制到 child session
 
 当子任务需要父会话上下文时使用 fork。独立调查类任务更适合默认模式。
 
@@ -44,8 +44,8 @@ AGENT_RESULT <session_id> <status> <text> <in> <out> <cache_read> <cache_creatio
 
 父 Agent 记录 `sub_agent_result` 事件，并启动下一轮模型调用，让 assistant 解释和处理 child result。
 
-这也是 SubAgent 被放在课程后半部分的原因：它把 session store、prompt construction、transport、tools、display events 和 stats 组合成第二个 runtime instance。
+这也是为什么 SubAgent 放在课程后段：它把 session store、prompt 构建、transport、tools、display events 和 stats 组合成了第二个运行时实例。
 
 ## 下一章
 
-[多运行时同构](ZH-Course-11-多运行时同构) 会在课程最后说明 Bash、C、Go、Rust 如何保持同一行为边界。
+[运行时一致性](ZH-Course-11-多运行时同构) 说明 Bash、C、Go、Rust 如何保持同一行为边界。

@@ -16,7 +16,7 @@ agent_compact_context() {
 
 ## 缓存对齐摘要
 
-Summary request 复用正常 system prompt 和 tools prefix 形态。这样旧 conversation 被压缩后，provider KV cache 仍然更容易命中。
+摘要请求复用相同的 system prompt 和工具前缀形态。这样即使旧 conversation 被压缩，提供方的 KV cache 也更容易命中。
 
 摘要结果写入 `summary.txt`，之后作为稳定上下文进入 system prompt。
 
@@ -24,11 +24,11 @@ Summary request 复用正常 system prompt 和 tools prefix 形态。这样旧 c
 
 DP 模型同时权衡：
 
-- 未来 cache savings
-- cache miss cost
-- summary generation cost
-- information loss
-- long-context quality penalty
+- 未来缓存收益
+- cache miss 成本
+- 摘要生成成本
+- 信息损失
+- 长上下文质量惩罚
 
 完整公式见：
 
@@ -37,4 +37,4 @@ DP 模型同时权衡：
 
 ## 下一章
 
-[Tool Calling](ZH-Course-07-Tool-Calling) 解释在 session 和 prompt 层具备后，模型请求如何变成 runtime action。
+[工具调用](ZH-Course-07-Tool-Calling) 解释在会话和提示词层具备后，模型请求如何变成运行时动作。

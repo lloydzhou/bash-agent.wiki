@@ -1,12 +1,12 @@
-# Tool Calling
+# 工具调用
 
-Tool calling 分三步：
+工具调用分三步：
 
-1. 解析模型发出的 tool request
-2. dispatch 到运行时实现
-3. 将 tool result 写回 conversation
+1. 解析模型发出的工具请求
+2. 分发到运行时实现
+3. 将工具结果写回 conversation
 
-Dispatch table 保持直接：
+分发表保持直接：
 
 ```bash
 tool_dispatch() {
@@ -31,7 +31,7 @@ tool_dispatch() {
 
 ## 参数提取
 
-模型发送 JSON。运行时用 tool-specific parameter list 把每个已知 tool 转成位置参数：
+模型发送 JSON。运行时用按工具区分的参数列表把每个已知工具转成位置参数：
 
 ```bash
 tool_param_keys() {
@@ -46,11 +46,11 @@ tool_param_keys() {
 }
 ```
 
-这样每个 tool 实现可以保持很小，不需要在内部重复理解 schema。
+这样每个工具实现都可以保持很小，不需要在内部重复理解 schema。
 
-## Tool Schema 作为协议面
+## 工具协议面
 
-`tools.json` 不只是文档，它是所有运行时共享的 provider-facing 协议面。
+`tools.json` 不只是文档，它是所有运行时共享的提供方协议面。
 
 ```bash
 util_load_tool_defs() {
@@ -62,13 +62,13 @@ util_load_tool_defs() {
 }
 ```
 
-Claude 请求可以直接发送这份 schema。OpenAI 请求会在 transport 边界把同一份 tool definitions 转成 `type=function` tools。
+Claude 请求可以直接发送这份 schema。OpenAI 请求会在传输边界把同一份 tool definitions 转成 `type=function` tools。
 
-Agent loop 不应该知道底层 provider 使用了哪种格式。它只接收统一后的 `TOOL_CALL` message，并按 tool name dispatch。
+agent loop 不应该知道底层提供方使用了哪种格式。它只接收统一后的 `TOOL_CALL` 消息，并按工具名分发。
 
 ## 结果格式化
 
-Tool output 可能很长。运行时在返回模型前会截断长结果：
+工具输出可能很长。运行时在返回模型前会截断长结果：
 
 ```bash
 tool_format_result() {
@@ -81,8 +81,8 @@ tool_format_result() {
 }
 ```
 
-关键规则是：assistant 的 `tool_use` 和后续 user 的 `tool_result` 必须在 conversation 里保持配对。
+关键规则是：assistant 的 `tool_use` 和后续 user 的 `tool_result` 必须在 conversation 中保持配对。
 
 ## 下一章
 
-[Bash 工具权限模式](ZH-Course-08-Bash工具权限模式) 解释 shell tool 为什么需要单独的 policy 层。
+[Bash 工具权限模式](ZH-Course-08-Bash工具权限模式) 解释 shell 工具为什么需要单独的策略层。

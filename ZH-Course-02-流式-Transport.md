@@ -1,4 +1,4 @@
-# 流式 Transport
+# 流式传输
 
 Transport 层负责发送 provider 请求，并把流式响应转换成统一的内部消息流。
 
@@ -99,4 +99,4 @@ Bash 运行时把较重的解析和计算放在 AWK 中：
 
 ## 下一章
 
-[消息协议与 Display](ZH-Course-03-消息协议与-Display) 解释内部消息如何渲染，而不把 transport 逻辑和终端输出混在一起。
+[消息协议与展示](ZH-Course-03-消息协议与-Display) 解释内部消息如何渲染，而不把 transport 逻辑和终端输出混在一起。

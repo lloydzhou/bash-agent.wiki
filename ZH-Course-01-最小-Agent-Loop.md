@@ -1,4 +1,4 @@
-# 最小 Agent Loop
+# 最小代理循环
 
 最小可用的 Agent loop 只有四步：
 
@@ -77,4 +77,4 @@ user input -> model request -> optional tools -> assistant result
 
 ## 下一章
 
-[流式 Transport](ZH-Course-02-流式-Transport) 解释模型响应如何被流式读取并统一成内部事件。
+[流式传输](ZH-Course-02-流式-Transport) 解释模型响应如何被流式读取并统一成内部事件。

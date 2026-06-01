@@ -1,20 +1,20 @@
-# Plan 与 Todo 工作流
+# 计划与待办工作流
 
-bash-agent 将长期 plan 和短期进度追踪分开。
+bash-agent 将长期计划和短期进度追踪分开。
 
 这里有三个概念：
 
-| 概念 | 文件 / Tool | 作用 |
+| 概念 | 文件 / 工具 | 作用 |
 | --- | --- | --- |
-| draft plan | `PLAN_DRAFT_FILE` | 可反复编辑、但不进入 prompt 的规划草稿 |
+| draft plan | `PLAN_DRAFT_FILE` | 可反复编辑、但不进入 prompt 的计划草稿 |
 | locked plan | `PLAN_FILE` | 已确认并进入 system prompt 的计划 |
 | todo checklist | `TodoWrite` | 当前执行进度 |
 
-## 为什么需要 Draft Plan
+## 为什么需要草稿计划
 
 写入 `PLAN_FILE` 会改变 system prompt。如果每一次规划修改都写入 `PLAN_FILE`，每次修改都会让 prompt cache 失效。
 
-所以规划阶段先使用 `PLAN_DRAFT_FILE`。只有用户明确确认后，草稿才会移动到 `PLAN_FILE`：
+所以规划阶段先使用 `PLAN_DRAFT_FILE`。只有明确确认后，草稿才会移动到 `PLAN_FILE`：
 
 ```bash
 store_plan_confirm() {
@@ -29,7 +29,7 @@ store_plan_confirm() {
 
 ## PlanConfirm
 
-`PlanConfirm` 是一个明确的 cache boundary。Bash tool 实现会先 compact，再移动 draft：
+`PlanConfirm` 是一个明确的缓存边界。Bash 工具实现会先压缩上下文，再移动草稿：
 
 ```bash
 tool_plan_confirm() {
@@ -51,10 +51,10 @@ draft edits -> confirm -> compact -> locked plan -> execute
 
 ## TodoWrite
 
-`TodoWrite` 负责追踪当前任务进度。它不是 durable plan。System prompt guidance 要求模型在复杂多步骤任务中使用它，保持一个 active item，并在完成后及时更新。
+`TodoWrite` 负责追踪当前任务进度。它不是持久化计划。系统提示词中的指导要求模型在复杂多步骤任务中使用它，保持一个活动项，并在完成后及时更新。
 
 这个拆分让 planning、execution tracking 和 prompt cache 行为保持分离。
 
 ## 下一章
 
-[子 Agent 运行时](ZH-Course-10-子Agent运行时) 解释 child agent 如何复用同一套 runtime 层级，并异步回传结果。
+[子代理运行时](ZH-Course-10-子Agent运行时) 解释子代理如何复用同一套运行时层级，并异步回传结果。

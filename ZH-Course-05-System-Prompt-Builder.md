@@ -1,4 +1,4 @@
-# System Prompt Builder
+# 系统提示词构建器
 
 System prompt 是一个对缓存敏感的协议面。很小的字节差异也可能降低 provider KV cache 复用，所以 section 统一通过 helper 追加。
 
@@ -43,7 +43,7 @@ util_append_section output "output-language" "$output_language_reaffirm"
 | `environment` | language、cwd、home、platform、shell |
 | `rules` | 简洁输出、精确编辑、失败说明等核心规则 |
 | `using-your-tools` | 通用工具使用规则 |
-| `sub-agent-guidance` | 委派、fork mode 和结果处理规则 |
+| `sub-agent-guidance` | delegation、fork mode 和 result handling rules |
 | `todo-guidance` | 什么时候以及如何使用 `TodoWrite` |
 | `plan-lifecycle-guidance` | draft / confirm / execute 的 plan 协议 |
 | `instruction-files` | global 和 project instruction-file sections |

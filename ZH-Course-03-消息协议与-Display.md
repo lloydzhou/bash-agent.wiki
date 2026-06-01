@@ -1,4 +1,4 @@
-# 消息协议与 Display
+# 消息协议与展示
 
 bash-agent 将模型事件和终端渲染分开。内部消息使用一个很小的 RESP-like frame，这样任意文本、JSON、多行 tool output 都可以安全地通过 pipe 传递。
 
@@ -93,4 +93,4 @@ store_event_append() {
 
 ## 下一章
 
-[Session Store](ZH-Course-04-Session-Store) 解释持久化 session 状态如何组织。
+[会话存储](ZH-Course-04-Session-Store) 解释持久化 session 状态如何组织。
