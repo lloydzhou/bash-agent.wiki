@@ -2,6 +2,17 @@
 
 This course explains bash-agent by rebuilding its architecture from a small Bash agent loop. The goal is not to teach every line of `agent.sh` at once. Each chapter adds one runtime capability and connects it back to the implementation.
 
+## Learning Outcomes
+
+After finishing the course, you should be able to:
+
+- explain the end-to-end runtime path from user input to assistant output
+- map major runtime responsibilities to `agent.sh` sections
+- reason about long-session compaction as a cache-and-cost decision
+- understand tool dispatch boundaries, permission checks, and failure handling
+- use plan/todo/sub-agent mechanisms with correct lifecycle ordering
+- evaluate runtime parity requirements across Bash, C, Go, and Rust
+
 ## Reading Path
 
 1. [Minimal Agent Loop](EN-Course-01-Minimal-Agent-Loop)  
@@ -36,6 +47,24 @@ This course explains bash-agent by rebuilding its architecture from a small Bash
 
 11. [Runtime Parity](EN-Course-11-Runtime-Parity)  
     Keep Bash, C, Go, and Rust implementations aligned at the behavioral boundary.
+
+## Chapter Completion Criteria
+
+Use this as a lightweight self-check after each chapter:
+
+- Chapter 01: can describe one full request/response loop
+- Chapter 02: can explain streamed event normalization
+- Chapter 03: can distinguish protocol events from display rendering
+- Chapter 04: can name persisted session artifacts and why they matter
+- Chapter 05: can explain prompt section composition and ordering
+- Chapter 06: can explain when and why compaction should happen
+- Chapter 07: can trace model tool calls to runtime execution and persisted results
+- Chapter 08: can reason about permission classification outcomes
+- Chapter 09: can apply draft/confirm/execute/clear lifecycle correctly
+- Chapter 10: can explain async child result injection and parent follow-up turn
+- Chapter 11: can articulate parity boundaries across runtimes
+
+If you can complete these checks, you can read and modify the runtime with predictable behavior impact.
 
 ## Reference Implementation Map
 
