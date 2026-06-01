@@ -46,6 +46,29 @@ AGENT_RESULT <session_id> <status> <text> <in> <out> <cache_read> <cache_creatio
 
 这也是为什么 SubAgent 放在课程后段：它把 session store、prompt 构建、transport、tools、display events 和 stats 组合成了第二个运行时实例。
 
+## 异步时序（最小版）
+
+```text
+parent tool call
+  -> child launched (background)
+  -> parent continues
+  -> child finishes and emits AGENT_RESULT
+  -> parent appends sub_agent_result event
+  -> parent triggers next model turn
+```
+
+这解释了为什么结果会延迟到达，以及为什么模型必须按 `session_id` 匹配消息。
+
+## 失败处理
+
+常见状态包括 success 与 failed。失败时：
+
+- result text 可能为空或不完整
+- token 计数仍可能存在
+- 父侧不能假设已自动重试
+
+处理原则：把 child 输出视为外部异步信号，再决定继续、重试，或改用更细粒度任务拆分。
+
 ## 下一章
 
 [运行时一致性](ZH-Course-11-多运行时同构) 说明 Bash、C、Go、Rust 如何保持同一行为边界。

@@ -49,6 +49,37 @@ tool_plan_confirm() {
 draft edits -> confirm -> compact -> locked plan -> execute
 ```
 
+## 生命周期状态
+
+可以用一个简化状态机理解：
+
+```text
+idle -> drafting -> revised -> confirmed -> executing -> cleared
+```
+
+关键转移：
+
+- `REVISE`：持续编辑 `PLAN_DRAFT_FILE`
+- `CONFIRM`：通过 `PlanConfirm` 把草稿锁定到 `PLAN_FILE`
+- `CANCEL`：清空草稿并回到 idle
+- `PlanClear`：执行完成后清除已锁定计划
+
+## 常见失败模式
+
+错误顺序（容易协议漂移）：
+
+```text
+edit draft -> start execution directly -> later confirm
+```
+
+正确顺序：
+
+```text
+edit draft -> confirm -> execute with todo tracking -> clear
+```
+
+保持这个顺序，可避免草稿内容与运行时有效计划分叉。
+
 ## TodoWrite
 
 `TodoWrite` 负责追踪当前任务进度。它不是持久化计划。系统提示词中的指导要求模型在复杂多步骤任务中使用它，保持一个活动项，并在完成后及时更新。

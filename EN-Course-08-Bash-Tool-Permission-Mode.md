@@ -44,6 +44,25 @@ tool_classify_bash_required_mode() {
 
 Then `tool_bash_mode_allows` checks whether the allowed mask covers the required mask.
 
+## Classification Examples
+
+Typical command outcomes under the default mode (`0447`):
+
+| Command | Required scope/bit (simplified) | Default decision |
+| --- | --- | --- |
+| `cat README.md` | workspace read | allow |
+| `echo hi > out.txt` | workspace write | allow |
+| `chmod +x script.sh` | workspace execute/write | allow |
+| `curl https://example.com` | network read | allow |
+| `git status` | workspace read | allow |
+| `ssh host` | network execute pattern | deny |
+| `rm -rf /tmp/x` | workspace write | allow |
+| `rm -rf /etc/hosts` | system write | deny |
+| `sudo apt install ...` | system write/execute | deny |
+| `launchctl unload ...` | system control | deny |
+
+The exact classifier is conservative and implementation-specific; the table is for mental model and review.
+
 ## Design Boundary
 
 This is not a full Bash parser. It is a conservative scanner that recognizes common paths, redirects, network commands, execution patterns, and dangerous system operations.

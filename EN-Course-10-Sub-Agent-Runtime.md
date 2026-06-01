@@ -46,6 +46,29 @@ The parent records a `sub_agent_result` event and starts another model turn so t
 
 This is why SubAgent sits late in the course: it combines session store, prompt construction, transport, tools, display events, and stats into a second runtime instance.
 
+## Async Sequence (Minimal)
+
+```text
+parent tool call
+  -> child launched (background)
+  -> parent continues
+  -> child finishes and emits AGENT_RESULT
+  -> parent appends sub_agent_result event
+  -> parent triggers next model turn
+```
+
+This separation explains why results arrive later and why the model must match messages by `session_id`.
+
+## Failure Handling
+
+Typical statuses include success and failed. On failure:
+
+- result text can be partial or empty
+- token counters may still be present
+- parent should not assume retries happened
+
+Handling rule: treat child output as an external async signal, then decide whether to continue, retry, or decompose the task differently.
+
 ## Next
 
 [Runtime Parity](EN-Course-11-Runtime-Parity) closes the course by showing how the same boundaries are kept across Bash, C, Go, and Rust.

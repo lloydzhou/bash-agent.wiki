@@ -35,6 +35,42 @@ DP 模型同时权衡：
 - [缓存对齐摘要](%E7%BC%93%E5%AD%98%E5%AF%B9%E9%BD%90%E6%91%98%E8%A6%81%EF%BC%88Cache%E2%80%90Aligned-Summarization%EF%BC%89)
 - [动态压缩决策](%E5%8A%A8%E6%80%81%E5%8E%8B%E7%BC%A9%E5%86%B3%E7%AD%96%EF%BC%9A%E4%BD%95%E6%97%B6%E5%8E%8B%E7%BC%A9%EF%BC%9F%E4%BF%9D%E7%95%99%E5%A4%9A%E5%B0%91%EF%BC%9F)
 
+## 触发示例（实践视角）
+
+决策由统计数据驱动。下面是简化示例：
+
+| 场景 | 观测信号 | 预期动作 |
+| --- | --- | --- |
+| 短会话、刚开始 | 总输入 token 低、轮次少 | 不压缩 |
+| 长会话且反复缓存未命中 | token 高、miss 成本上升 | 压缩旧轮次，仅保留近期窗口 |
+| 长会话但缓存复用稳定 | token 高、cache hit 稳定 | 延后压缩 |
+
+`store_conv_dp_decision` 会基于当前 stats 计算保留窗口（`keep_lines`），而不是使用固定阈值。
+
+## 压缩前后提示词形态
+
+压缩会丢弃旧对话行，但会保持外层 prompt 结构稳定：
+
+```text
+[system sections]
+[instruction-files]
+[summary]
+[recent conversation window]
+[current user input]
+```
+
+关键不变量是结构一致性。变化的是 summary 内容和 recent window 内容。
+
+## 失败与回退
+
+如果摘要生成失败，运行时优先保证安全可继续：
+
+- 当前轮继续执行，不注入损坏 summary
+- 保留近期对话行作为最小可用上下文
+- 条件改善后再尝试下一次压缩
+
+这个回退策略避免上下文污染，同时保证长会话不中断。
+
 ## 下一章
 
 [工具调用](ZH-Course-07-Tool-Calling) 解释在会话和提示词层具备后，模型请求如何变成运行时动作。

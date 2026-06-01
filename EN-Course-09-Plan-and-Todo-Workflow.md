@@ -49,6 +49,37 @@ The ordering matters:
 draft edits -> confirm -> compact -> locked plan -> execute
 ```
 
+## Lifecycle States
+
+A practical lifecycle view:
+
+```text
+idle -> drafting -> revised -> confirmed -> executing -> cleared
+```
+
+Transitions:
+
+- `REVISE`: keep editing `PLAN_DRAFT_FILE`
+- `CONFIRM`: lock draft into `PLAN_FILE` through `PlanConfirm`
+- `CANCEL`: clear draft and return to idle
+- `PlanClear`: remove locked plan after execution completes
+
+## Common Failure Pattern
+
+Wrong order (causes protocol drift):
+
+```text
+edit draft -> start execution directly -> later confirm
+```
+
+Correct order:
+
+```text
+edit draft -> confirm -> execute with todo tracking -> clear
+```
+
+Keeping this order prevents stale draft text from diverging from the active runtime plan.
+
 ## TodoWrite
 
 `TodoWrite` tracks progress inside the current task. It is not the durable plan. The system prompt guidance tells the model to use it for complex multi-step work, keep one active item, and update it as work completes.

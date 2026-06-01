@@ -44,6 +44,25 @@ tool_classify_bash_required_mode() {
 
 然后 `tool_bash_mode_allows` 判断允许掩码是否覆盖所需掩码。
 
+## 分类示例
+
+在默认模式（`0447`）下，常见命令大致如下：
+
+| 命令 | 所需作用域/权限（简化） | 默认决策 |
+| --- | --- | --- |
+| `cat README.md` | workspace 读 | 允许 |
+| `echo hi > out.txt` | workspace 写 | 允许 |
+| `chmod +x script.sh` | workspace 执行/写 | 允许 |
+| `curl https://example.com` | network 读 | 允许 |
+| `git status` | workspace 读 | 允许 |
+| `ssh host` | network 执行模式 | 拒绝 |
+| `rm -rf /tmp/x` | workspace 写 | 允许 |
+| `rm -rf /etc/hosts` | system 写 | 拒绝 |
+| `sudo apt install ...` | system 写/执行 | 拒绝 |
+| `launchctl unload ...` | system 控制 | 拒绝 |
+
+实际分类器是保守实现且受规则细节影响；此表用于建立心智模型与评审。
+
 ## 设计边界
 
 这不是完整的 Bash parser，而是保守的轻量 scanner。它识别常见路径、重定向、网络命令、执行模式和危险系统操作。
