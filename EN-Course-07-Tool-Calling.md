@@ -83,6 +83,10 @@ tool_format_result() {
 
 The key rule is that the assistant `tool_use` and the corresponding user `tool_result` must remain paired in conversation history.
 
+## Further Reading
+
+[Internal Tool Scheduling and Minimal Round Trips](EN-Course-12-Internal-Tool-Scheduling-and-Minimal-Round-Trips) explains how to group ready calls without violating dependencies or permissions, why batch submission does not imply concurrent execution, and how to evaluate fewer round trips.
+
 ## Next
 
 [Bash Tool Permission Mode](EN-Course-08-Bash-Tool-Permission-Mode) explains why the shell tool needs a separate policy layer.

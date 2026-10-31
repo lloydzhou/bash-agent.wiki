@@ -12,6 +12,7 @@ After finishing the course, you should be able to:
 - understand tool dispatch boundaries, permission checks, and failure handling
 - use plan/todo/sub-agent mechanisms with correct lifecycle ordering
 - evaluate runtime parity requirements across Bash, C, Go, and Rust
+- schedule ready tool calls to reduce model–tool round trips without sacrificing correctness or safety
 
 ## Reading Path
 
@@ -48,6 +49,9 @@ After finishing the course, you should be able to:
 11. [Runtime Parity](EN-Course-11-Runtime-Parity)  
     Keep Bash, C, Go, and Rust implementations aligned at the behavioral boundary.
 
+12. [Internal Tool Scheduling and Minimal Round Trips](EN-Course-12-Internal-Tool-Scheduling-and-Minimal-Round-Trips)
+    Identify dependency-safe ready batches, distinguish batch submission from execution concurrency, and evaluate round-trip reductions without extra planning-model calls.
+
 ## Chapter Completion Criteria
 
 Use this as a lightweight self-check after each chapter:
@@ -63,6 +67,7 @@ Use this as a lightweight self-check after each chapter:
 - Chapter 09: can apply draft/confirm/execute/clear lifecycle correctly
 - Chapter 10: can explain async child result injection and parent follow-up turn
 - Chapter 11: can articulate parity boundaries across runtimes
+- Chapter 12: can batch ready calls using dependency and safety constraints, and verify round-trip improvements with correctness, latency, and cost metrics
 
 If you can complete these checks, you can read and modify the runtime with predictable behavior impact.
 

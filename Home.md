@@ -6,6 +6,7 @@ bash-agent is a terminal agent runtime built from a small Bash reference impleme
 
 - [English Course](EN-Course-00-Overview)  
   Build an agent step by step, starting from a minimal Bash loop and ending with tools, sessions, sub-agents, compaction, and runtime parity.
+  Extension chapter: [Internal Tool Scheduling and Minimal Round Trips](EN-Course-12-Internal-Tool-Scheduling-and-Minimal-Round-Trips), reducing model–tool round trips while preserving correctness and safety.
 
 - [中文课程](ZH-Course-00-概览)  
   从一个最小 Bash Agent 循环开始，逐步加入流式响应、工具调用、会话存储、子 Agent、动态压缩和多运行时同构。

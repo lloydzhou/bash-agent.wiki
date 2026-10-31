@@ -71,3 +71,7 @@ input -> prompt -> transport -> events -> display/store -> tools -> loop
 ```
 
 The project’s main discipline is keeping those layers explicit enough that four implementations can stay aligned.
+
+## Next
+
+[Internal Tool Scheduling and Minimal Round Trips](EN-Course-12-Internal-Tool-Scheduling-and-Minimal-Round-Trips) explains how to reduce unnecessary model–tool interactions within these protocol and safety boundaries.
