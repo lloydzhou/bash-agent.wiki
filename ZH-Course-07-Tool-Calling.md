@@ -83,6 +83,10 @@ tool_format_result() {
 
 关键规则是：assistant 的 `tool_use` 和后续 user 的 `tool_result` 必须在 conversation 中保持配对。
 
+## 延伸阅读
+
+[内部工具调度与最少交互轮次](ZH-Course-12-内部工具调度与最少交互轮次) 讨论如何选择参数已知、无状态冲突的就绪批次，以及为什么批量发出调用不等于运行时并发执行。
+
 ## 下一章
 
 [Bash 工具权限模式](ZH-Course-08-Bash工具权限模式) 解释 shell 工具为什么需要单独的策略层。

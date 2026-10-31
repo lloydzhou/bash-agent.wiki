@@ -9,6 +9,7 @@ bash-agent is a terminal agent runtime built from a small Bash reference impleme
 
 - [中文课程](ZH-Course-00-概览)  
   从一个最小 Bash Agent 循环开始，逐步加入流式响应、工具调用、会话存储、子 Agent、动态压缩和多运行时同构。
+  延伸章节：[内部工具调度与最少交互轮次](ZH-Course-12-内部工具调度与最少交互轮次)，在正确性与安全性约束下减少模型—工具往返。
 
 ## Design Notes
 
