@@ -142,6 +142,41 @@ Compare “one call at a time” and “ready batch” strategies using the same
 
 Record call IDs, dependencies, batches, start/end times, and result status. Use this evidence to distinguish “fewer model rounds” from “faster tool execution.” Report median and P95 latency alongside sample size, success rate, and cost. Any round-trip improvement must preserve correctness and safety.
 
+## 7. Field Data: Measured Parallelism from Historical Sessions
+
+The evaluation method above can be put into practice with offline event logs. The following statistics cover six historical sessions (18MB–55MB, anonymized as Sessions A–F): using `stop` events as round boundaries, each model response's contained tool requests were counted. This measures the "model emits a batch of calls" layer only; it is **not** proof of concurrent runtime execution.
+
+| Session | Tool interaction rounds | Total tool requests | Single-request rounds | Multi-request rounds |
+| --- | --- | --- | --- | --- |
+| A | 3,964 | 4,169 | 96.6% | 3.4% |
+| B | 6,644 | 7,839 | 92.6% | 7.4% |
+| C | 4,080 | 5,678 | 84.1% | 15.9% |
+| D | 827 | 1,080 | 88.1% | 11.9% |
+| E | 1,074 | 1,252 | 87.2% | 12.8% |
+| F | 963 | 1,114 | 89.6% | 10.4% |
+| **Total** | **17,552** | **21,132** | **90.8%** | **9.2%** |
+
+Key observations:
+
+- Before the guidance change, about **90.8%** of model–tool interaction rounds contained only one tool request; among multi-request rounds, 58% contained 2 requests, 26% contained 3, and ≥4 was rare. The existing 9.2% multi-request rounds show that the model is capable of issuing multiple requests in a single response—the gap comes from guidance, not capability.
+- Among serial adjacent patterns (tool-type transitions between consecutive single-request rounds), `Grep→Read` and `Read→Edit` are genuine data/state dependencies (matching the table in Section 2) and should remain layered; `Read→Grep`, same-tool streaks with different targets or patterns, and read-only command chains (e.g., `git status→git diff→git log`) mostly carry no real dependency—these are habitual serializations that a ready batch could merge.
+
+Under the strict criterion "arguments determinable in advance, no shared-state conflicts," three estimates of mergeable rounds emerge:
+
+| Criterion | Savings in rounds | Share | Notes |
+| --- | --- | --- | --- |
+| Verifiable lower bound | 3,379 | 19.3% | Consecutive read-only tool chains with distinct targets (1,702 rounds) plus read-only Bash command chains (1,677 rounds), individually checked |
+| Middle estimate | ~6,100 | ~35% | Lower bound plus cross-task conflict-free chains; not automatically verifiable from logs, includes subjective judgment |
+| Theoretical DAG upper bound | ~13,700 | 78% | **Not credible—ceiling only**: argument-string provenance cannot detect logical dependencies (e.g., `make test` after `make build`: no argument overlap, yet strictly serial) |
+
+Latency and token conversion (measured: generation speed ≈35 tok/s, ≈420 output tokens per round, ≈13–15 s saved per eliminated round including TTFT and transfer):
+
+- Verifiable lower bound: ≈3,379 fewer model requests ≈ 12–14 hours of waiting, ≈0.99M output tokens saved
+- Middle estimate: ≈6,100 fewer model requests ≈ 22–25 hours of waiting, ≈1.8M output tokens saved
+- **What is not saved**: cache reads stay essentially flat (merging exists precisely to keep the prefix hitting cache); cache-miss input is not saved (merged tool results still enter the context); total tool execution time is not saved (see the runtime boundary in Section 4—batching reduces model–tool round trips, not tool execution time)
+
+The limitations of this statistics echo the cautions of Section 6: offline logs cannot reconstruct real execution timelines, and "fewer rounds" does not mean proportionally lower end-to-end latency; dependency detection is heuristic. Data and script details: [measurement issue](https://github.com/lloydzhou/bash-agent/issues/100); the scheduling-guidance change: [PR #99](https://github.com/lloydzhou/bash-agent/pull/99).
+
 ## Chapter Completion Criteria
 
 - explain why ten independent calls can be batched, while five search-then-read pairs require at least two layers
