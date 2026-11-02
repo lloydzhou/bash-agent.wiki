@@ -169,10 +169,10 @@ Under the strict criterion "arguments determinable in advance, no shared-state c
 | Middle estimate | ~6,100 | ~35% | Lower bound plus cross-task conflict-free chains; not automatically verifiable from logs, includes subjective judgment |
 | Theoretical DAG upper bound | ~13,700 | 78% | **Not credible—ceiling only**: argument-string provenance cannot detect logical dependencies (e.g., `make test` after `make build`: no argument overlap, yet strictly serial) |
 
-Latency and token conversion (measured: generation speed ≈35 tok/s, ≈420 output tokens per round, ≈13–15 s saved per eliminated round including TTFT and transfer):
+Latency and token conversion (measured: generation speed ≈35 tok/s, ≈420 output tokens per round, ≈13–15 s saved per eliminated round including TTFT and transfer). Baseline from these six sessions combined: ≈73 hours of model waiting time (LLM portion only, excluding tool execution) and ≈6.6M output tokens:
 
-- Verifiable lower bound: ≈3,379 fewer model requests ≈ 12–14 hours of waiting, ≈0.99M output tokens saved
-- Middle estimate: ≈6,100 fewer model requests ≈ 22–25 hours of waiting, ≈1.8M output tokens saved
+- Verifiable lower bound: ≈3,379 fewer model requests ≈ 12–14 hours of waiting (≈16%–19%), ≈0.99M output tokens (≈15%)
+- Middle estimate: ≈6,100 fewer model requests ≈ 22–25 hours of waiting (≈30%–35%), ≈1.8M output tokens (≈27%)
 - **What is not saved**: cache reads stay essentially flat (merging exists precisely to keep the prefix hitting cache); cache-miss input is not saved (merged tool results still enter the context); total tool execution time is not saved (see the runtime boundary in Section 4—batching reduces model–tool round trips, not tool execution time)
 
 The limitations of this statistics echo the cautions of Section 6: offline logs cannot reconstruct real execution timelines, and "fewer rounds" does not mean proportionally lower end-to-end latency; dependency detection is heuristic. Data and script details: [measurement issue](https://github.com/lloydzhou/bash-agent/issues/100); the scheduling-guidance change: [PR #99](https://github.com/lloydzhou/bash-agent/pull/99).
